@@ -8,12 +8,8 @@ Set `VLLM_ARGS` to exactly one preset below. Do not put `VLLM_STARTUP_TIMEOUT` i
 Examples: T4, RTX 20-series, including RTX 2080 Ti.
 
 ```bash
-VLLM_ARGS="--dtype half --enforce-eager --gpu-memory-utilization 0.90 --max-model-len 4096 --max-num-seqs 4"
-RTX 2080 Ti
---dtype half --enforce-eager --gpu-memory-utilization 0.90 --max-model-len 4096 --max-num-seqs 4 --tensor-parallel-size 1
+--dtype half --gpu-memory-utilization 0.90 --max-model-len 4096 --max-num-seqs 4 --tensor-parallel-size 1
 ```
-
-Turing does not support BF16. Use FP16 (`half`). `--enforce-eager` is a conservative compatibility/debugging choice that disables CUDA graphs; remove it only after confirming stable startup and benchmarking.
 
 ## Ampere (compute capability 8.0 / 8.6)
 Examples: A100, A30, RTX 30-series.
