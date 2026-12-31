@@ -60,11 +60,11 @@ async fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let token_value = env::var("GATEWAY_API_TOKEN").map_err(|_| "GATEWAY_API_TOKEN must be set")?;
     let token = StaticToken::new(Some(token_value), PUBLISHED_TOKENS)?;
     let bind = env::var("GATEWAY_BIND").unwrap_or_else(|_| "0.0.0.0:8080".into());
-    let upstream_base_url = env::var("UPSTREAM_BASE_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:8000".into());
+    let upstream_base_url =
+        env::var("UPSTREAM_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".into());
+
     let upstream_url = upstream_endpoint(&upstream_base_url, "/v1/chat/completions")?;
-    let upstream_batch_url =
-        upstream_endpoint(&upstream_base_url, "/v1/chat/completions/batch")?;
+    let upstream_batch_url = upstream_endpoint(&upstream_base_url, "/v1/chat/completions/batch")?;
     let upstream_responses_url = upstream_endpoint(&upstream_base_url, "/v1/responses")?;
     let max_batch_prompts = env_usize("GATEWAY_MAX_BATCH_PROMPTS", DEFAULT_MAX_BATCH_PROMPTS)?;
     let max_inflight_requests = env_usize(
