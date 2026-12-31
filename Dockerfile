@@ -15,6 +15,6 @@ COPY scripts/ensure-gpu-compat.sh /opt/gateway/scripts/ensure-gpu-compat.sh
 RUN chmod 0755 /usr/local/bin/hmmly-entrypoint /opt/gateway/scripts/ensure-gpu-compat.sh
 ENV GATEWAY_BIND=0.0.0.0:8080 \
     UPSTREAM_BASE_URL=http://127.0.0.1:8000 \
-    HF_HOME=/root/.cache/huggingface
+    HF_HOME=/data/huggingface
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/hmmly-entrypoint"]
