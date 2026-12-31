@@ -106,3 +106,53 @@ cargo clippy --all-targets -- -D warnings
 ```
 
 The GitHub Actions workflow is configured for pushes and pull requests targeting `dev`, and publishes the gateway container to GHCR with both `latest` and full commit-SHA tags. Jobs are temporarily disabled in this transfer branch; remove the `if: false` guards in `.github/workflows/publish.yml` after cloning into `biffjezos/hmmly-inference-gateway` to activate CI and publishing. The gateway depends on the immutable `hmmly-security` source revision `3b7e83ddcbbfb447ae60a39ebf28338ff264ddca`.
+
+## GPU-aware image build
+
+The vLLM runtime must contain CUDA kernels compatible with the GPU that will run
+the container. Do not assume that one prebuilt vLLM image works on every GPU
+generation. The helper script probes candidate images on the actual GPU host
+before building the gateway image.
+
+Requirements on the machine running the build:
+- NVIDIA GPU and working host driver (`nvidia-smi` must work).
+- Docker Engine and NVIDIA Container Toolkit (`docker run --gpus all ...` must work).
+- Access to pull the candidate vLLM images.
+
+From the repository root, run:
+
+```sh
+chmod +x scripts/build-for-gpu.sh
+./scripts/build-for-gpu.sh
+```
+
+The script reports GPU model/driver, then tries candidate images in order. For
+each candidate it runs a real PyTorch CUDA tensor operation on every visible GPU.
+The first candidate that passes becomes the `VLLM_IMAGE` Docker build argument.
+It then builds the gateway image and repeats a basic CUDA/PyTorch check against
+the final image.
+
+By default, the candidates are `vllm/vllm-openai:v0.33.0` and
+`vllm/vllm-openai:v0.12.0`. You can supply an organization-approved list,
+newest/preferred first:
+
+```sh
+VLLM_CANDIDATE_IMAGES="vllm/vllm-openai:<tag-a> vllm/vllm-openai:<tag-b>" \
+  IMAGE_TAG="ghcr.io/your-org/hmmly-inference-gateway:gpu" \
+  ./scripts/build-for-gpu.sh
+```
+
+The candidate list is intentionally configurable: CUDA compatibility depends
+on GPU architecture, driver, and the CUDA/PyTorch build in the image. A failed
+candidate is skipped; if none pass, the script stops without building and
+prints the override to use. It does not install arbitrary Python packages into
+the vLLM image.
+
+**Important:** this probe verifies basic CUDA/PyTorch kernel execution, not
+every vLLM custom kernel, model architecture, quantization backend, or model
+load. Run the full inference smoke test on the target GPU before publishing.
+Build on the GPU host that will run the container (or a host with the same GPU
+architecture and compatible driver); a CPU-only CI runner cannot select a GPU
+runtime reliably. The script builds a Docker image; it does not change an
+already-running Vast.ai instance's image. Push the resulting image to a registry
+and deploy that image in Vast.ai.
