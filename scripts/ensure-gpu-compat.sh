@@ -59,7 +59,7 @@ export USE_FLASH_ATTENTION=0
 log "GPU=$GPU_NAME compute-capability=$SM; compiling for TORCH_CUDA_ARCH_LIST=$TORCH_CUDA_ARCH_LIST"
 log "Build jobs=$MAX_JOBS. First deployment can take a long time; mount persistent storage at /root/.cache to retain pip/ccache caches."
 
-BUILD_ROOT=/opt/gateway/gpu-build
+BUILD_ROOT="${GPU_BUILD_DIR:-${HF_HOME:-/root/.cache/huggingface}/gpu-build-${SM//./_}}"
 mkdir -p "$BUILD_ROOT"
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -72,8 +72,11 @@ python3 -m pip install --no-cache-dir -U cmake ninja pyyaml typing_extensions sy
 if [[ ! -d "$BUILD_ROOT/pytorch/.git" ]]; then
   git clone --recursive --depth 1 --branch "$TORCH_TAG" https://github.com/pytorch/pytorch.git "$BUILD_ROOT/pytorch"
 else
+  git -C "$BUILD_ROOT/pytorch" fetch --depth 1 origin "refs/tags/$TORCH_TAG:refs/tags/$TORCH_TAG"
+  git -C "$BUILD_ROOT/pytorch" checkout -f "$TORCH_TAG"
   git -C "$BUILD_ROOT/pytorch" submodule update --init --recursive
 fi
+rm -rf "$BUILD_ROOT/pytorch/dist"
 (
   cd "$BUILD_ROOT/pytorch"
   python3 setup.py bdist_wheel
@@ -86,6 +89,9 @@ python3 -m pip install --no-deps --force-reinstall "$TORCH_WHEEL"
 # and the exact installed vLLM release.
 if [[ ! -d "$BUILD_ROOT/vllm/.git" ]]; then
   git clone --depth 1 --branch "$VLLM_TAG" https://github.com/vllm-project/vllm.git "$BUILD_ROOT/vllm"
+else
+  git -C "$BUILD_ROOT/vllm" fetch --depth 1 origin "refs/tags/$VLLM_TAG:refs/tags/$VLLM_TAG"
+  git -C "$BUILD_ROOT/vllm" checkout -f "$VLLM_TAG"
 fi
 (
   cd "$BUILD_ROOT/vllm"
