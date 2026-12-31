@@ -108,4 +108,9 @@ print("[gpu-build] GPU kernel smoke test passed:", torch.cuda.get_device_name(0)
 import vllm
 print("[gpu-build] vLLM import passed:", vllm.__version__)
 PY
-log "GPU-specific rebuild complete."
+# The installed wheels/extensions are now in site-packages; the checked-out
+# PyTorch/vLLM sources and intermediate build products are no longer needed.
+# Keeping them beside the model cache can consume tens of GB and leave too
+# little room for the model download on modest Vast.ai disks.
+rm -rf "$BUILD_ROOT"
+log "GPU-specific rebuild complete; removed temporary build sources to free model-cache space."
