@@ -8,7 +8,11 @@ VLLM_HOST=127.0.0.1
 VLLM_PORT=8000
 VLLM_STARTUP_TIMEOUT="${VLLM_STARTUP_TIMEOUT:-1800}"
 
-# vLLM resolves/downloads MODEL through Hugging Face Hub on startup.
+# Detect and repair a PyTorch binary that does not contain kernels for the
+# GPU actually assigned by Vast.ai. This must run at container startup because
+# the GPU is not visible while Vast.ai builds/pulls the image.
+/opt/gateway/scripts/ensure-gpu-compat.sh
+
 python3 -m vllm.entrypoints.openai.api_server \
   --host "$VLLM_HOST" \
   --port "$VLLM_PORT" \
