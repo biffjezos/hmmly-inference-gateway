@@ -3,6 +3,11 @@ set -Eeuo pipefail
 
 : "${GATEWAY_API_TOKEN:?Set a unique GATEWAY_API_TOKEN (32+ printable ASCII characters)}"
 : "${MODEL:?Set MODEL to a Hugging Face model ID or local model path}"
+: "${HF_HOME:=/data/huggingface}"
+export HF_HOME
+mkdir -p "$HF_HOME"
+echo "Hugging Face cache directory: $HF_HOME"
+df -h "$HF_HOME" || true
 
 VLLM_HOST=127.0.0.1
 VLLM_PORT=8000
