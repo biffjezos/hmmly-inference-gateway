@@ -4,6 +4,22 @@ set -Eeuo pipefail
 : "${GATEWAY_API_TOKEN:?Set a unique GATEWAY_API_TOKEN (32+ printable ASCII characters)}"
 : "${MODEL:?Set MODEL to a Hugging Face model ID or local model path}"
 : "${HF_HOME:=/data/huggingface}"
+# Vast.ai may expose the larger attached volume at /data or /workspace.
+# Prefer the candidate filesystem with the most free space so a stale/default
+# HF_HOME value cannot silently put multi-GB model downloads on the small root disk.
+best_path="$HF_HOME"
+best_available="$(df -Pk "$best_path" 2>/dev/null | awk 'NR==2 {print $4+0}')"
+best_available="${best_available:-0}"
+for candidate in /data/huggingface /workspace/huggingface /root/.cache/huggingface; do
+  mkdir -p "$candidate"
+  available="$(df -Pk "$candidate" 2>/dev/null | awk 'NR==2 {print $4+0}')"
+  available="${available:-0}"
+  if (( available > best_available )); then
+    best_path="$candidate"
+    best_available="$available"
+  fi
+done
+HF_HOME="$best_path"
 export HF_HOME
 mkdir -p "$HF_HOME"
 echo "Hugging Face cache directory: $HF_HOME"
