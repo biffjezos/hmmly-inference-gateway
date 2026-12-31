@@ -1,0 +1,27 @@
+{
+  "name": "HMMly authenticated vLLM gateway",
+  "description": "OpenAI-compatible Chat Completions, batched Chat Completions, and Responses API gateway authenticated by hmmly-security; vLLM is loopback-only.",
+  "image": "ghcr.io/biffjezos/hmmly-inference-gateway",
+  "tag": "latest",
+  "runtype": "args",
+  "private": true,
+  "recommended_disk_space": 100,
+  "env": {
+    "GATEWAY_API_TOKEN": "SET_A_UNIQUE_PRIVATE_RANDOM_SECRET_32_PLUS_CHARS",
+    "MODEL": "meta-llama/Llama-3.1-8B-Instruct",
+    "HF_TOKEN": "SET_IF_MODEL_REQUIRES_HUGGING_FACE_AUTH",
+    "HF_HOME": "/root/.cache/huggingface",
+    "VLLM_ARGS": "--dtype auto --gpu-memory-utilization 0.90",
+    "GATEWAY_BIND": "0.0.0.0:8080",
+    "UPSTREAM_BASE_URL": "http://127.0.0.1:8000",
+    "GATEWAY_MAX_BATCH_PROMPTS": "1024",
+    "GATEWAY_MAX_INFLIGHT_REQUESTS": "8",
+    "GATEWAY_UPSTREAM_TIMEOUT_SECS": "600",
+    "VLLM_STARTUP_TIMEOUT": "1800",
+    "GATEWAY_RATE_LIMIT_PER_IP": "30",
+    "GATEWAY_RATE_LIMIT_GLOBAL": "300",
+    "GATEWAY_RATE_LIMIT_WINDOW_SECS": "60",
+    "-p 8080:8080": "1"
+  },
+  "readme": "Use Docker ENTRYPOINT launch mode. Set GATEWAY_API_TOKEN privately per instance/account and replace MODEL with the desired Hugging Face model ID. Optionally add HF_TOKEN for gated/private models. Rate limiting defaults to 30 requests per client IP and 300 requests globally per 60-second window. Batched Chat Completions accepts up to GATEWAY_MAX_BATCH_PROMPTS conversations per request (default 1,024). The gateway admits at most GATEWAY_MAX_INFLIGHT_REQUESTS concurrent inference requests (default 8) and applies GATEWAY_UPSTREAM_TIMEOUT_SECS (default 600). The Responses API is proxied at /v1/responses. Keep GATEWAY_MAX_BATCH_PROMPTS at or below vLLM VLLM_MAX_COMPLETION_PROMPTS. vLLM binds to 127.0.0.1:8000 and must not be exposed; only expose 8080. Allocate sufficient disk for the downloaded model and cache."
+}

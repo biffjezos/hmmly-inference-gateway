@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+: "${GATEWAY_API_TOKEN:?Set a unique GATEWAY_API_TOKEN (32+ printable ASCII characters)}"
+: "${MODEL:?Set MODEL to a Hugging Face model ID or local model path}"
+
+VLLM_HOST=127.0.0.1
+VLLM_PORT=8000
+VLLM_STARTUP_TIMEOUT="${VLLM_STARTUP_TIMEOUT:-1800}"
+
+# vLLM resolves/downloads MODEL through Hugging Face Hub on startup.
+python3 -m vllm.entrypoints.openai.api_server \
+  --host "$VLLM_HOST" \
+  --port "$VLLM_PORT" \
+  --model "$MODEL" \
+  ${VLLM_ARGS:-} &
+VLLM_PID=$!
+
+shutdown() {
+  kill "$VLLM_PID" 2>/dev/null || true
+}
+trap shutdown EXIT INT TERM
+
+echo "Waiting for vLLM readiness on loopback..."
+deadline=$((SECONDS + VLLM_STARTUP_TIMEOUT))
+until python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=3).read()' >/dev/null 2>&1; do
+  if ! kill -0 "$VLLM_PID" 2>/dev/null; then
+    wait "$VLLM_PID"
+    echo "vLLM exited before becoming ready" >&2
+    exit 1
+  fi
+  if (( SECONDS >= deadline )); then
+    echo "Timed out waiting for vLLM after ${VLLM_STARTUP_TIMEOUT}s" >&2
+    exit 1
+  fi
+  sleep 5
+done
+
+echo "vLLM ready; starting authenticated gateway."
+exec /usr/local/bin/hmmly-inference-gateway
