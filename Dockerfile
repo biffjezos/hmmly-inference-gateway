@@ -13,7 +13,7 @@ COPY --from=builder /build/target/release/hmmly-inference-gateway /usr/local/bin
 COPY docker/entrypoint.sh /usr/local/bin/hmmly-entrypoint
 RUN chmod 0755 /usr/local/bin/hmmly-entrypoint
 ENV GATEWAY_BIND=0.0.0.0:8080 \
-    UPSTREAM_URL=http://127.0.0.1:8000/v1/chat/completions \
+    UPSTREAM_BASE_URL=http://127.0.0.1:8000 \
     HF_HOME=/root/.cache/huggingface
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/hmmly-entrypoint"]
